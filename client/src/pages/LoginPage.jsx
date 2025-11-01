@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useTheme } from '../context/ThemeContext'
 import Button from '../components/Button'
 import Input from '../components/Input'
 import Card from '../components/Card'
+import ThemeToggle from '../components/ThemeToggle'
 
 /**
  * LoginPage Component
@@ -16,6 +18,7 @@ const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(false)
   
   const { login } = useAuth()
+  const { colors } = useTheme()
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
@@ -35,16 +38,31 @@ const LoginPage = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
+    <div 
+      className="min-h-screen flex items-center justify-center px-4 py-12 transition-colors duration-300"
+      style={{ backgroundColor: colors.background }}
+    >
+      <div className="w-full max-w-md relative">
+        <div className="absolute top-0 right-0">
+          <ThemeToggle />
+        </div>
         <Card>
-          <div className="text-center mb-6">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">QuickBase</h1>
-            <p className="text-gray-600">Sign in to your account</p>
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold mb-3 transition-colors duration-300" style={{ color: colors.primary }}>
+              QuickBase
+            </h1>
+            <p className="transition-colors duration-300" style={{ color: colors.textSecondary }}>Sign in to your account</p>
           </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+            <div 
+              className="mb-4 p-4 rounded-lg border-2 font-medium"
+              style={{ 
+                backgroundColor: '#FED7D7',
+                borderColor: '#FC8181',
+                color: '#C53030'
+              }}
+            >
               {error}
             </div>
           )}
@@ -78,12 +96,25 @@ const LoginPage = () => {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-gray-600">
+          <p className="text-center text-sm transition-colors duration-300" style={{ color: colors.textSecondary }}>
             Don't have an account?{' '}
-            <Link to="/signup" className="text-blue-600 hover:text-blue-800 font-medium">
+            <Link 
+              to="/signup" 
+              className="font-semibold hover:underline transition-colors duration-300"
+              style={{ color: colors.primary }}
+            >
               Sign up
             </Link>
           </p>
+          <div className="mt-4 text-center">
+            <Link 
+              to="/" 
+              className="text-sm hover:underline transition-colors duration-300"
+              style={{ color: colors.primary }}
+            >
+              ← Back to Home
+            </Link>
+          </div>
         </Card>
       </div>
     </div>

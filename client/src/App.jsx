@@ -1,19 +1,24 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { ThemeProvider, useTheme } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
 import { ItemProvider } from './context/ItemContext'
 import PrivateRoute from './components/PrivateRoute'
+import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import Dashboard from './pages/Dashboard'
 import AddEditItem from './pages/AddEditItem'
 
-function App() {
+function AppContent() {
+  const { colors } = useTheme()
+
   return (
     <AuthProvider>
       <ItemProvider>
         <Router>
-          <div className="min-h-screen bg-gray-50">
+          <div className="min-h-screen transition-colors duration-300" style={{ backgroundColor: colors.background }}>
             <Routes>
+              <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route
@@ -40,12 +45,19 @@ function App() {
                   </PrivateRoute>
                 }
               />
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </div>
         </Router>
       </ItemProvider>
     </AuthProvider>
+  )
+}
+
+function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
   )
 }
 

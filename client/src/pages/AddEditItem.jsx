@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useItems } from '../context/ItemContext'
+import { useTheme } from '../context/ThemeContext'
 import Button from '../components/Button'
 import Input from '../components/Input'
 import Card from '../components/Card'
+import ThemeToggle from '../components/ThemeToggle'
 
 /**
  * AddEditItem Component
@@ -13,6 +15,7 @@ const AddEditItem = () => {
   const { id } = useParams()
   const isEditMode = !!id
   const navigate = useNavigate()
+  const { colors } = useTheme()
   
   const { items, createItem, updateItem } = useItems()
   const [title, setTitle] = useState('')
@@ -63,14 +66,20 @@ const AddEditItem = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div 
+      className="min-h-screen py-8 transition-colors duration-300"
+      style={{ backgroundColor: colors.background }}
+    >
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        <div className="absolute top-0 right-0 mb-4">
+          <ThemeToggle />
+        </div>
         <Card>
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold mb-2 transition-colors duration-300" style={{ color: colors.primary }}>
               {isEditMode ? 'Edit Item' : 'Create New Item'}
             </h1>
-            <p className="text-sm text-gray-600 mt-1">
+            <p className="text-sm transition-colors duration-300" style={{ color: colors.textSecondary }}>
               {isEditMode
                 ? 'Update the item details below'
                 : 'Fill in the form to create a new item'}
@@ -78,7 +87,14 @@ const AddEditItem = () => {
           </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+            <div 
+              className="mb-4 p-4 rounded-lg border-2 font-medium"
+              style={{ 
+                backgroundColor: '#FED7D7',
+                borderColor: '#FC8181',
+                color: '#C53030'
+              }}
+            >
               {error}
             </div>
           )}
@@ -103,14 +119,24 @@ const AddEditItem = () => {
               maxLength={1000}
             />
 
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+            <div className="mb-6">
+              <label 
+                className="block text-sm font-medium mb-2 transition-colors duration-300"
+                style={{ color: colors.primary }}
+              >
                 Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-lg focus:outline-none focus:ring-2 transition-all"
+                style={{ 
+                  backgroundColor: colors.card,
+                  border: '2px solid #E8DFCA',
+                  color: colors.text
+                }}
+                onFocus={(e) => e.target.style.borderColor = colors.primary}
+                onBlur={(e) => e.target.style.borderColor = colors.header}
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
