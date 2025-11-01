@@ -3,6 +3,16 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
 
+// Check for required environment variables
+if (!process.env.JWT_SECRET) {
+  console.error('ERROR: JWT_SECRET is not set in environment variables!');
+  console.error('Please create a .env file in the server directory with:');
+  console.error('JWT_SECRET=your-secret-key-here');
+  console.error('MONGODB_URI=mongodb://localhost:27017/quickbase (optional)');
+  console.error('PORT=5000 (optional)');
+  process.exit(1);
+}
+
 const app = express();
 
 // Middleware
