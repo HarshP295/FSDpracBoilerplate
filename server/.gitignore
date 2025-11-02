@@ -76,3 +76,6 @@ dist
 # Temporary folders
 tmp/
 temp/
+
+# localStorage data files
+data/

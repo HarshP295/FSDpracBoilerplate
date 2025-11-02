@@ -1,18 +1,17 @@
 {
   "name": "quickbase-server",
   "version": "1.0.0",
-  "description": "QuickBase backend server with Express, MongoDB, and JWT",
+  "description": "QuickBase backend server with Express, localStorage-based storage, and JWT",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js"
   },
-  "keywords": ["express", "mongodb", "jwt", "api"],
+  "keywords": ["express", "localStorage", "jwt", "api"],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "express": "^4.18.2",
-    "mongoose": "^7.5.0",
     "jsonwebtoken": "^9.0.2",
     "bcryptjs": "^2.4.3",
     "dotenv": "^16.3.1",

@@ -1,5 +1,5 @@
 const express = require('express');
-const Item = require('../models/Item');
+const { ItemStorage } = require('../storage/db');
 const { authenticateToken, authorizeRole } = require('../middleware/auth');
 
 const router = express.Router();
@@ -13,11 +13,9 @@ router.use(authenticateToken);
 router.get('/', async (req, res) => {
   try {
     // Build query: admin sees all, user sees only their own
-    const query = req.user.role === 'admin' ? {} : { userId: req.user._id };
+    const query = req.user.role === 'admin' ? {} : { userId: req.user.id };
 
-    const items = await Item.find(query)
-      .populate('userId', 'username email')
-      .sort({ createdAt: -1 });
+    const items = ItemStorage.find(query);
 
     res.json({
       items,
@@ -33,22 +31,20 @@ router.get('/', async (req, res) => {
 // @access  Private
 router.get('/:id', async (req, res) => {
   try {
-    const item = await Item.findById(req.params.id).populate('userId', 'username email');
+    const item = ItemStorage.findById(req.params.id);
 
     if (!item) {
       return res.status(404).json({ message: 'Item not found' });
     }
 
     // Check access: admin can see all, user can only see their own
-    if (req.user.role !== 'admin' && item.userId._id.toString() !== req.user._id.toString()) {
+    const itemUserId = typeof item.userId === 'object' ? item.userId.id : item.userId;
+    if (req.user.role !== 'admin' && itemUserId !== req.user.id) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
     res.json({ item });
   } catch (error) {
-    if (error.name === 'CastError') {
-      return res.status(400).json({ message: 'Invalid item ID' });
-    }
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
@@ -66,23 +62,20 @@ router.post('/', async (req, res) => {
     }
 
     // Create new item
-    const item = new Item({
+    const item = await ItemStorage.create({
       title,
       description: description || '',
-      userId: req.user._id
+      userId: req.user.id
     });
-
-    await item.save();
-    await item.populate('userId', 'username email');
 
     res.status(201).json({
       message: 'Item created successfully',
       item
     });
   } catch (error) {
-    if (error.name === 'ValidationError') {
-      const errors = Object.values(error.errors).map(err => err.message);
-      return res.status(400).json({ message: errors.join(', ') });
+    // Check if it's a validation error
+    if (error.message.includes('required') || error.message.includes('cannot exceed')) {
+      return res.status(400).json({ message: error.message });
     }
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -95,37 +88,31 @@ router.put('/:id', async (req, res) => {
   try {
     const { title, description, status } = req.body;
 
-    const item = await Item.findById(req.params.id);
+    const existingItem = ItemStorage.findById(req.params.id);
 
-    if (!item) {
+    if (!existingItem) {
       return res.status(404).json({ message: 'Item not found' });
     }
 
     // Check access: admin can update all, user can only update their own
-    if (req.user.role !== 'admin' && item.userId.toString() !== req.user._id.toString()) {
+    const existingItemUserId = typeof existingItem.userId === 'object' ? existingItem.userId.id : existingItem.userId;
+    if (req.user.role !== 'admin' && existingItemUserId !== req.user.id) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
-    // Update fields
-    if (title !== undefined) item.title = title;
-    if (description !== undefined) item.description = description;
-    if (status !== undefined) item.status = status;
+    // Update item
+    const updateData = {};
+    if (title !== undefined) updateData.title = title;
+    if (description !== undefined) updateData.description = description;
+    if (status !== undefined) updateData.status = status;
 
-    await item.save();
-    await item.populate('userId', 'username email');
+    const item = await ItemStorage.update(req.params.id, updateData);
 
     res.json({
       message: 'Item updated successfully',
       item
     });
   } catch (error) {
-    if (error.name === 'CastError') {
-      return res.status(400).json({ message: 'Invalid item ID' });
-    }
-    if (error.name === 'ValidationError') {
-      const errors = Object.values(error.errors).map(err => err.message);
-      return res.status(400).json({ message: errors.join(', ') });
-    }
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
@@ -135,24 +122,26 @@ router.put('/:id', async (req, res) => {
 // @access  Private
 router.delete('/:id', async (req, res) => {
   try {
-    const item = await Item.findById(req.params.id);
+    const item = ItemStorage.findById(req.params.id);
 
     if (!item) {
       return res.status(404).json({ message: 'Item not found' });
     }
 
     // Check access: admin can delete all, user can only delete their own
-    if (req.user.role !== 'admin' && item.userId.toString() !== req.user._id.toString()) {
+    const itemUserId = typeof item.userId === 'object' ? item.userId.id : item.userId;
+    if (req.user.role !== 'admin' && itemUserId !== req.user.id) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
-    await Item.findByIdAndDelete(req.params.id);
+    const deleted = ItemStorage.delete(req.params.id);
+
+    if (!deleted) {
+      return res.status(404).json({ message: 'Item not found' });
+    }
 
     res.json({ message: 'Item deleted successfully' });
   } catch (error) {
-    if (error.name === 'CastError') {
-      return res.status(400).json({ message: 'Invalid item ID' });
-    }
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });

@@ -1,7 +1,9 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
-const { authenticateToken } = require('../middleware/auth');
+const fs = require('fs');
+const path = require('path');
+const { UserStorage } = require('../storage/db');
+const { authenticateToken, authorizeRole } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -26,7 +28,7 @@ router.post('/register', async (req, res) => {
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ 
+    const existingUser = await UserStorage.findOne({ 
       $or: [{ email }, { username }] 
     });
 
@@ -35,26 +37,25 @@ router.post('/register', async (req, res) => {
     }
 
     // Create new user
-    const user = new User({ username, email, password });
-    await user.save();
+    const user = await UserStorage.create({ username, email, password });
 
     // Generate token
-    const token = generateToken(user._id);
+    const token = generateToken(user.id);
 
     res.status(201).json({
       message: 'User registered successfully',
       token,
       user: {
-        id: user._id,
+        id: user.id,
         username: user.username,
         email: user.email,
         role: user.role
       }
     });
   } catch (error) {
-    if (error.name === 'ValidationError') {
-      const errors = Object.values(error.errors).map(err => err.message);
-      return res.status(400).json({ message: errors.join(', ') });
+    // Check if it's a validation or duplicate error
+    if (error.message.includes('already exists') || error.message.includes('required')) {
+      return res.status(400).json({ message: error.message });
     }
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -73,25 +74,25 @@ router.post('/login', async (req, res) => {
     }
 
     // Find user by email
-    const user = await User.findOne({ email });
+    const user = await UserStorage.findOne({ email });
     if (!user) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     // Check password
-    const isMatch = await user.comparePassword(password);
+    const isMatch = await UserStorage.comparePassword(user, password);
     if (!isMatch) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     // Generate token
-    const token = generateToken(user._id);
+    const token = generateToken(user.id);
 
     res.json({
       message: 'Login successful',
       token,
       user: {
-        id: user._id,
+        id: user.id,
         username: user.username,
         email: user.email,
         role: user.role
@@ -109,11 +110,40 @@ router.get('/me', authenticateToken, async (req, res) => {
   try {
     res.json({
       user: {
-        id: req.user._id,
+        id: req.user.id,
         username: req.user.username,
         email: req.user.email,
         role: req.user.role
       }
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// @route   GET /api/auth/users
+// @desc    Get all users (Admin only)
+// @access  Private (Admin)
+router.get('/users', authenticateToken, authorizeRole('admin'), async (req, res) => {
+  try {
+    // Read users from file (without passwords)
+    const USERS_FILE = path.join(__dirname, '../data/users.json');
+    const usersData = fs.readFileSync(USERS_FILE, 'utf8');
+    const users = JSON.parse(usersData);
+
+    // Remove passwords from response
+    const usersWithoutPasswords = users.map(user => ({
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt
+    }));
+
+    res.json({
+      users: usersWithoutPasswords,
+      count: usersWithoutPasswords.length
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
