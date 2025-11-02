@@ -47,6 +47,11 @@ const Dashboard = () => {
             </div>
             <div className="flex items-center gap-4">
               <ThemeToggle />
+              {user?.role === 'admin' && (
+                <Link to="/admin" className="text-sm font-medium transition-colors duration-300 hover:underline" style={{ color: colors.primary }}>
+                  Admin
+                </Link>
+              )}
               <Link to="/" className="text-sm font-medium transition-colors duration-300 hover:underline" style={{ color: colors.primary }}>
                 Home
               </Link>
